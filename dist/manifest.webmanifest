@@ -1,0 +1,5 @@
+{
+ "id":"./","name":"YOCAMP GAME","short_name":"YOCAMP GAME","lang":"ru",
+ "start_url":"./","scope":"./","display":"standalone","theme_color":"#19234d","background_color":"#111837",
+ "icons":[{"src":"assets/yo-192.png","sizes":"192x192","type":"image/png"},{"src":"assets/yo-512.png","sizes":"512x512","type":"image/png"}]
+}

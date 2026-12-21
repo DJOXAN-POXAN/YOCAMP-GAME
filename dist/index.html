@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YOCAMP GAME</title>
+<meta name="application-name" content="YOCAMP GAME">
+<meta name="apple-mobile-web-app-title" content="YOCAMP GAME">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#19234d">
+<meta name="description" content="Зимний сезон YO CAMP. Выбери героя, пройди мини-игры и собери открытку вместе с командой.">
+<meta property="og:title" content="YOCAMP GAME">
+<meta property="og:site_name" content="YOCAMP GAME">
+<meta property="og:description" content="Три героя, шесть мини-игр и девять финалов. За кого сыграешь этой зимой?">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/yo-32.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/yo-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+
+<link rel="stylesheet" href="style.css">
+<body>
+<div id="world"></div><div id="shade"></div>
+<main id="home">
+<div id="cast"><img src="assets/1.webp" alt="Маша"><img src="assets/3.webp" alt="Костя"><img src="assets/0.webp" alt="Илья"></div>
+<div class="menu">
+<h1 aria-label="YO CAMP"><svg id="logo" viewBox="0 0 52 10"></svg></h1>
+<div class="subtitle">ЗИМНИЙ СЕЗОН</div>
+<nav>
+<button class="pink" id="start" data-icon="play">Начать игру</button>
+<button hidden id="fresh" data-icon="restart">Выбрать героя</button>
+<button id="team" data-icon="team">Персонажи</button>
+<button id="options" data-icon="gear">Настройки</button>
+</nav></div>
+<footer><span data-icon="pin"></span>ДОЛ «Звёздный» · Ангарск</footer>
+</main>
+<main hidden id="game">
+<div id="place"></div>
+<div id="actors"></div>
+<section id="panel"><div id="speaker"></div><div id="line" aria-live="polite"></div><div id="choices"></div>
+<div id="controls"><button id="back">Назад</button><button id="diary">Дневник</button><button id="next">Далее ▸</button></div></section>
+</main>
+<canvas id="flakes"></canvas>
+<aside><button id="sound" title="Музыка" data-icon="mute"></button><button id="full" title="На весь экран" data-icon="full"></button><button hidden id="pause" title="Меню" data-icon="bars"></button></aside>
+<dialog id="arcade" aria-labelledby="miniTitle"></dialog><dialog id="modal"><button id="close" title="Закрыть">×</button><h2></h2><article></article></dialog>
+<script src="story.js"></script><script src="game.js"></script></body></html>

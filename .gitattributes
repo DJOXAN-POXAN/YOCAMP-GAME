@@ -1,0 +1,3 @@
+dist/** -text
+*.zip -text
+*.md text eol=lf
