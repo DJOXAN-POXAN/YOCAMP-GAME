@@ -158,6 +158,11 @@ img[src$="/22.webp"]{--offset:1%}
 img[src$="/23.webp"]{--offset:-9%}
 img[src$="/24.webp"]{--offset:4%}
 img[src$="/25.webp"]{--offset:3.3%}
+@media(max-width:600px){
+ .profile:has(img[src$="/24.webp"]){display:flow-root}
+ .profile img[src$="/24.webp"]{float:left;width:32%;margin:0 12px 6px 0}
+ .profile:has(img[src$="/24.webp"]) p{font:500 16px/1.45 'Segoe UI',sans-serif}
+}
 .profile img{position:relative;transform:translateX(var(--offset,0%))}
 .grid button{min-width:0}
 .grid div{height:104px}
