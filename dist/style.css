@@ -240,3 +240,27 @@ img[src$="/25.webp"]{--offset:3.3%}
  #arcade h2{font-size:20px}
  .wallart{display:none}
 }
+
+#modal:has(#mode){width:min(490px,93vw)}
+#mode,#mixSong{display:block;width:100%;margin-top:7px;min-height:44px;font:600 16px 'Segoe UI',sans-serif;color:#fff4e3;border:1px solid #879bd4;padding:8px 32px 8px 10px;appearance:none;text-overflow:ellipsis;background:#242f58 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%23ff98b3' stroke-width='2'/%3E%3C/svg%3E") right 10px center / 16px no-repeat}
+#modal input{accent-color:#ff92ae;vertical-align:middle}
+#mix{border-radius:11px;background:linear-gradient(130deg,#303e77,#191f48);border:1px solid #718cc8;padding:14px;font:16px/1.26 'Segoe UI',sans-serif}
+#mix header{display:flex;align-items:center;gap:12px}
+#mix small{font-size:14px;color:#ffb3cb}
+#mix strong{display:block;font-size:clamp(17px,4vw,21px)}
+.record{flex:0 0 52px;height:52px;border-radius:50%;box-shadow:0 0 0 2px #8792bb;background:radial-gradient(circle,#111431 5%,#ff91af 6% 27%,transparent 28%),repeating-radial-gradient(circle,transparent 0 3px,#37426c 4px),conic-gradient(#111431,#63739e,#111431 25% 52%,#657297,#111431 80%)}
+@keyframes spinDisc{to{transform:rotate(360deg)}}
+body:not(.still) #mix.on .record{animation:spinDisc 4s linear infinite}
+.mixControls{display:flex;justify-content:center;align-items:center;gap:14px;margin:12px auto 4px}
+.mixControls button{display:grid;place-items:center;width:49px;height:45px;padding:0 0 3px;touch-action:manipulation}
+.mixControls .pink{width:63px;height:49px}
+.mixControls svg{width:20px;height:20px;fill:currentColor}
+#mixSeek{width:100%;margin:0;height:32px}
+.mixInfo{display:flex;justify-content:space-between;font-size:14px;color:#c5d5ff;font-variant-numeric:tabular-nums}
+#mixTime{white-space:nowrap}
+#mixSong{font-size:16px}
+#mix:not([hidden])~#musicToggle{display:none}
+#modal:has(#mode) label{font:600 16px 'Segoe UI',sans-serif}
+#modal:has(#mode) label input[type=range]{width:55%;height:28px}
+#modal:has(#mode) label input[type=checkbox]{width:20px;height:20px}
+@media(max-width:370px){#mix{padding:10px}#mix header{gap:9px}.record{flex-basis:42px;height:42px}}

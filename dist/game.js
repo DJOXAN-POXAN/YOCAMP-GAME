@@ -23,24 +23,105 @@ try{Object.assign(data,JSON.parse(localStorage.getItem(key)))}catch{}
 const current=()=>data.history.at(-1)
 function save(){try{localStorage.setItem(key,JSON.stringify(data))}catch{$('start').title='Сохранение только до закрытия страницы'}}
 let ctx,master,timer,tick=0,playing=false,activeTrack
-const tracks=['По сюжету','Снежный свет','По паркету','Гирлянда']
+const tracks=['По сюжету','Снежный свет','По паркету','Гирлянда','Плейлист Миши Соловьёва','Зимний свинг']
+const playlistMode=4
+const mix=[
+ ['FEDUK','Навсегда зима','forever-winter'],
+ ['София Ротару','Белая зима','white-winter'],
+ ['PIZZA','Заново','again'],
+ ['FEDUK','Хлопья летят наверх','snowflakes']
+]
+if(!tracks[data.track])data.track=0
+if(!Number.isInteger(data.song)||!mix[data.song])data.song=0
+const player=new Audio()
+player.preload='none'
+let sourceIndex=-1,requestId=0,playerStatus='',failed=0
+function updatePlayer(){
+ $('sound').innerHTML=icon(playing?'music':'mute')
+ $('sound').title=playing?'Выключить музыку':'Включить музыку'
+ $('sound').setAttribute('aria-label',$('sound').title)
+ const toggle=$('musicToggle')
+ if(toggle)toggle.textContent=$('sound').title
+ if(!$('mix'))return
+ $('mix').hidden=data.track!==playlistMode
+ $('mixTitle').textContent=mix[data.song][1]
+ $('mixArtist').textContent=mix[data.song][0]+'  ·  '+(data.song+1)+' / '+mix.length
+ $('mixStatus').textContent=playerStatus||(!playing?'Пауза':'')
+ $('mixPlay').innerHTML=playing?'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h4v12H3zm6 0h4v12H9z"/></svg>':icon('play')
+ $('mixPlay').setAttribute('aria-label',playing?'Пауза':'Воспроизвести')
+ $('mix').classList.toggle('on',playing)
+ $('mixSong').selectedIndex=data.song
+}
+function setLevel(){
+ if(master)master.gain.value=data.volume/100
+ if(location.protocol==='file:')player.volume=data.volume/100
+}
+function startSong(){
+ const token=++requestId
+ if(sourceIndex!==data.song||player.error){
+  sourceIndex=data.song
+  player.src='music/'+mix[sourceIndex][2]+'.mp3'
+ }
+ playerStatus='Загрузка…'
+ updatePlayer()
+ player.play().then(()=>{
+  if(token!==requestId)return
+  playerStatus='';failed=0;updatePlayer()
+ }).catch(err=>{
+  if(token!==requestId)return
+  if(err.name==='NotAllowedError'){stopMix('Нажми «Воспроизвести»');return}
+  skipBroken()
+ })
+}
+function stopMix(message){
+ setPlaying(false);playerStatus=message;updatePlayer()
+}
+function skipBroken(){
+ if(++failed>=mix.length){stopMix('Музыка недоступна. Попробуй ещё раз.');return}
+ chooseSong(data.song+1,true)
+}
+function chooseSong(index,automatic=false){
+ if(!automatic){failed=0;ctx?.resume()}
+ data.song=(index+mix.length)%mix.length
+ save()
+ if(!playing)setPlaying(true)
+ else startSong()
+}
+player.onended=()=>{if(player.ended&&playing&&data.track===playlistMode)chooseSong(data.song+1,true)}
+player.onerror=()=>{
+ if(player.error&&playing&&data.track===playlistMode)skipBroken()
+}
+player.ontimeupdate=()=>{
+ if(!$('mixTime')||data.track!==playlistMode)return
+ const stamp=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
+ const length=player.duration
+ $('mixTime').textContent=Number.isFinite(length)?stamp(player.currentTime)+' / '+stamp(length):''
+ $('mixSeek').value=length?player.currentTime/length*1000:0
+}
 const songs=[
  {tempo:420,base:[50,47,43,45,50,54,55,45],arp:[0,7,14,16,7,14,16,14],lead:[78,76,74,73,71,74,76,81,78,81,83,78,79,78,76,73]},
  {tempo:228,base:[40,45,43,47,40,45,48,47],arp:[0,12,7,15,12,7,19,10],lead:[71,74,76,79,78,74,71,69,67,71,74,76,78,79,83,78]},
  {tempo:520,base:[48,43,45,41,48,40,41,43],arp:[0,7,12,19,12,7,14,19],lead:[76,79,74,71,72,76,69,72,79,76,71,67,69,72,74,0]}
 ]
-function note(n,duration,volume,type='sine'){
+function note(n,duration,volume,type='sine',t=ctx.currentTime){
  if(!n)return
- const osc=ctx.createOscillator(),amp=ctx.createGain(),t=ctx.currentTime
+ const osc=ctx.createOscillator(),amp=ctx.createGain()
  osc.type=type;osc.frequency.value=440*2**((n-69)/12)
  amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(volume,t+.03);amp.gain.exponentialRampToValueAtTime(.0001,t+duration)
- osc.connect(amp).connect(master);osc.start();osc.stop(t+duration+.05)
+ osc.connect(amp).connect(master);osc.start(t);osc.stop(t+duration+.05)
 }
 function music(){
+ if(!playing)return
+ if(data.track===playlistMode){
+  if(activeTrack!=='mix'){clearInterval(timer);activeTrack='mix';startSong()}
+  return
+ }
+ if(activeTrack==='mix'){requestId++;player.pause()}
  const bg=$('home').hidden?scenes[current().id].bg:0
  const id=data.track-1>=0?data.track-1:bg===7?2:[5,6,8].includes(bg)?1:0
- if(!playing||activeTrack===id)return
+ if(activeTrack===id)return
  clearInterval(timer);activeTrack=id;tick=0
+ if(data.track===5){swing();return}
  const song=songs[id]
  function beat(){
  const i=tick%8,bass=song.base[Math.floor(tick/8)%8]
@@ -52,13 +133,78 @@ function music(){
  }
  beat();timer=setInterval(beat,song.tempo)
 }
-$('sound').onclick=()=>{
- if(!ctx){ctx=new AudioContext();master=ctx.createGain();master.gain.value=data.volume/100;master.connect(ctx.destination)}
- playing=!playing
- if(playing){ctx.resume();music()}else{clearInterval(timer);activeTrack=null;ctx.suspend()}
- $('sound').innerHTML=icon(playing?'music':'mute');$('sound').title=playing?'Выключить музыку':'Включить музыку'
+function setPlaying(on){
+ if(!ctx){
+  ctx=new AudioContext();master=ctx.createGain();master.connect(ctx.destination)
+  if(location.protocol!=='file:')ctx.createMediaElementSource(player).connect(master)
+  setLevel()
+ }
+ playing=on;playerStatus=''
+ if(on){failed=0;ctx.resume();music()}
+ else{requestId++;player.pause();clearInterval(timer);activeTrack=null;ctx.suspend()}
+ updatePlayer()
 }
+$('sound').onclick=()=>setPlaying(!playing)
 if(!document.fullscreenEnabled)$('full').hidden=true
+
+// An eight-bar swing arrangement. Each bar lists walking bass, piano voicing and swung eighth notes.
+function swing(){
+ const bars=[
+  [[36,40,43,44],[52,57,62,67],[76,0,79,81,0,79,76,74]],
+  [[45,43,42,40],[55,61,64,69],[73,76,0,81,79,76,73,0]],
+  [[38,41,45,44],[53,60,64,69],[74,77,81,84,0,81,77,0]],
+  [[43,41,40,38],[53,59,64,69],[79,0,76,74,71,74,0,75]],
+  [[36,38,40,43],[52,59,62,67],[76,79,0,83,81,79,76,0]],
+  [[41,45,48,46],[52,57,60,67],[77,0,81,84,86,84,81,0]],
+  [[38,41,43,35],[53,59,62,69],[74,77,81,0,79,77,74,71]],
+  [[36,40,43,35],[52,57,62,67],[72,0,0,0,0,67,69,71]]
+ ]
+ const beat=60/146
+ let next=ctx.currentTime+.02
+ const noise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.15),ctx.sampleRate)
+ const samples=noise.getChannelData(0)
+ for(let i=1;i<samples.length;i++)samples[i]=(Math.random()-.5)*(1-i/samples.length)**3
+ function schedule(){
+  if(next<ctx.currentTime)next=ctx.currentTime+.01
+  while(next<ctx.currentTime+.14){
+   const b=Math.floor(tick/8)%8,i=tick%8,[bass,chord,tune]=bars[b],t=next
+   if(i%2===0){
+    note(bass[i/2],.43,.22,'triangle',t)
+    const brush=ctx.createBufferSource(),gain=ctx.createGain(),filter=ctx.createBiquadFilter()
+    brush.buffer=noise;filter.type='highpass';filter.frequency.value=5500
+    gain.gain.value=i%4?.13:.055
+    brush.connect(filter).connect(gain).connect(master);brush.start(t)
+   }
+   if((b%2?[1,4,7]:[0,3,6]).includes(i))chord.forEach((n,j)=>note(n,.38,.064,'triangle',t+j*.008))
+   const n=tune[i]
+   if(n){
+    note(n,.47,.135,'sine',t)
+    note(n+12,.13,.04,'triangle',t)
+    if(tick%128>=64)note(n-12,.32,.068,'triangle',t)
+   }
+   next+=beat*(i%2?1/3:2/3);tick++
+  }
+ }
+ schedule();timer=setInterval(schedule,55)
+}
+function mixPanel(){
+ const box=document.createElement('section')
+ box.id='mix'
+ box.innerHTML='<header><div class="record" aria-hidden="true"></div><div aria-live="polite"><small id="mixArtist"></small><strong id="mixTitle"></strong></div></header>'+
+ '<div class="mixControls"><button id="prevSong" aria-label="Предыдущий трек"><svg viewBox="0 0 16 16"><path d="M2 2h2v12H2zM14 2v12L5 8z"/></svg></button><button id="mixPlay" class="pink"></button><button id="nextSong" aria-label="Следующий трек"><svg viewBox="0 0 16 16"><path d="M12 2h2v12h-2zM2 2v12l9-6z"/></svg></button></div>'+
+ '<input id="mixSeek" aria-label="Перемотка" type="range" min="0" max="1000" value="0"><div class="mixInfo"><span id="mixStatus" role="status"></span><span id="mixTime"></span></div>'+
+ '<select aria-label="Выбрать песню" id="mixSong">'+mix.map(([artist,title])=>'<option>'+artist+' — '+title+'</option>').join('')+'</select>'
+ article.querySelector('label').after(box)
+ $('prevSong').onclick=()=>chooseSong(data.song-1)
+ $('nextSong').onclick=()=>chooseSong(data.song+1)
+ $('mixPlay').onclick=()=>setPlaying(!playing)
+ $('mixSong').onchange=e=>chooseSong(e.target.selectedIndex)
+ $('mixSeek').oninput=e=>{
+  if(Number.isFinite(player.duration))player.currentTime=e.target.value*player.duration/1000
+ }
+ player.ontimeupdate()
+ updatePlayer()
+}
 
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{popup('Полный экран','Используй F11 в браузере.')}}
 const canvas=$('flakes'),pen=canvas.getContext('2d')
@@ -319,13 +465,14 @@ function postcard(i){
 }
 
 function settings(){
- popup('Настройки','<label>Музыка <select>'+tracks.map((t,i)=>'<option '+(data.track===i?'selected':'')+'>'+t+'</option>').join('')+'</select></label><label>Громкость <input type="range" value="'+data.volume+'"></label><label><input type="checkbox" '+(data.snow?'checked':'')+'> Снег</label><label><input type="checkbox" '+(data.motion?'checked':'')+'> Анимация героев</label>')
+ popup('Настройки','<label>Музыка <select id="mode">'+tracks.map((t,i)=>'<option '+(data.track===i?'selected':'')+'>'+t+'</option>').join('')+'</select></label><label>Громкость <input type="range" value="'+data.volume+'"></label><label><input type="checkbox" '+(data.snow?'checked':'')+'> Снег</label><label><input type="checkbox" '+(data.motion?'checked':'')+'> Анимация героев</label>')
  const [volume,weather,motion]=article.querySelectorAll('input')
- article.querySelector('select').onchange=e=>{data.track=e.target.selectedIndex;save();if(!playing){$('sound').click();settings()}else music()}
- volume.oninput=()=>{data.volume=+volume.value;if(master)master.gain.value=data.volume/100;save()}
+ $('mode').onchange=e=>{data.track=e.target.selectedIndex;save();setPlaying(true)}
+ volume.oninput=()=>{data.volume=+volume.value;setLevel();save()}
  weather.onchange=()=>{data.snow=weather.checked;save()}
  motion.onchange=()=>{data.motion=motion.checked;document.body.classList.toggle('still',!data.motion);save()}
- btn(playing?'Выключить музыку':'Включить музыку',()=>{$('sound').click();settings()})
+ btn('',()=>setPlaying(!playing)).id='musicToggle'
+ mixPanel()
  article.insertAdjacentHTML('beforeend','<p>Коснись реплики или нажми пробел, чтобы продолжить. Цифры 1–3 выбирают ответ. Стрелка влево возвращает на шаг, Esc открывает меню. Прогресс хранится в этом браузере.</p><b>Открыто финалов · '+data.wins.length+'/9</b>'+heroes.map((h,j)=>'<p>'+names[h.id]+' · '+endings.slice(3*j,3*j+3).map((n,i)=>data.wins.includes(i+3*j)?n:'закрыто').join(' / ')+'</p>').join(''))
 }
 $('options').onclick=settings
