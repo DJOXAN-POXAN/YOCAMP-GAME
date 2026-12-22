@@ -513,6 +513,12 @@ function advance(s,opt){
  }else if(typeof scene.exit==='string')n.id=scene.exit
  else if(typeof scene.exit==='function')n.id=scene.exit(s)
  else return null
+ delete n.resumeAt
+ const day=scenes[n.id].place[5]
+ if(day!==scene.place[5]){
+  n.resumeAt=n.id
+  n.id='team'+s.hero+'d'+day
+ }
  n.pos=0;return n
 }
 function go(opt,reward){
